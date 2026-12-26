@@ -1,6 +1,6 @@
 # Cross Stitch Maker: project notes
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 ## Where things are
 - **Live app:** https://blaggsta.github.io/CrossStitchMaker/ (GitHub Pages, deploys from `main` / root on every push, in about a minute)
@@ -23,7 +23,7 @@ Last updated: 2026-12-24
 - Fabric margin: 3 in / 7.5 cm on each side.
 - Pictures stay on the phone and are never uploaded.
 
-## Done (v1, committed 4061a55, live)
+## Done (v1)
 - Take a photo or choose from the photo library or Files
 - Crop (drag the box, drag a corner)
 - Size entry with live stitch counts; colour limit 2–40; tidy stray stitches
@@ -35,7 +35,7 @@ Last updated: 2026-12-24
 - Works offline after the first visit; Home Screen icon
 - 19 unit tests (sizing, colour maths, palette, PDF structure)
 
-## Done (v2, 2026-12-21, commit 79967e3, pushed)
+## Done (v2, 2026-12-21)
 - **Step tabs:** Picture / Crop / Size / Charts at the top can be tapped to go back (or forward) to any step that's ready. Just looking at a step keeps the charts. Changing the crop or a setting clears them until "Make charts" is tapped again.
 - **My Charts** (`js/store.js`): charts save automatically on "Make charts". If you open a saved chart and remake it, that chart is updated. Open, rename, duplicate, delete. Opened from the header button, and the 3 most recent are listed on the Picture screen.
   - Stored in IndexedDB (`csm` database, stores `meta` and `data`). Every record has `v: 1`. Changes to the format go through `migrateMeta` / `migrateData`, never a wipe.
@@ -43,7 +43,7 @@ Last updated: 2026-12-24
   - Asks the browser to keep the data (`navigator.storage.persist`).
 - 23 unit tests. End-to-end check in headless Chrome: make, tabs, remake, reload, reopen, PDF, rename, duplicate, delete.
 
-## Done (v3.0, 2026-12-21, commit 793e9ed, pushed): Background removal
+## Done (v3.0, 2026-12-21): Background removal
 - New optional **Background** step: Picture → Crop → **Background** → Size → Charts.
   - **Keep**: tap the subject and the AI cuts it out (MagicTouch, MediaPipe, runs on the phone). More taps add parts it missed. **Remove** taps mark things kept by mistake.
   - **Erase / Restore** brushes with a size slider. Brush edits stay on top of later taps.
@@ -77,10 +77,10 @@ Last updated: 2026-12-24
 - A pinch never paints or taps: a dot painted by the first finger is taken back. Zoom resets on a new crop (including "Fit crop to subject").
 - End-to-end test: buttons, pinch (touch events), wheel, panning, zoomed erase lands correctly and is finer, an AI tap while zoomed.
 
-## Done (v4.1, 2026-12-21, commit 67dff14, pushed): backstitch controls under the picture
+## Done (v4.1, 2026-12-21): backstitch controls under the picture
 - The Backstitch section sits directly under the chart preview, so the lines can be watched while dragging the slider. Its one-line description hides once the switch is on.
 
-## Done (v4.0, 2026-12-21, commit 871aaea, pushed): Backstitch outlines
+## Done (v4.0, 2026-12-21): Backstitch outlines
 - On the Charts screen: a **Backstitch lines** on/off switch and one **"How much outlining"** slider. Fully left = outline only (round a subject whose background was removed, including along the chart edge where it touches). Further right adds detail lines where neighbouring colours differ more than a threshold (ΔE2000 from 55 down to 10). Off hides the lines but keeps all settings and drawn lines.
 - Lines run hole to hole along square edges. Stair-steps become diagonals (closed 1×1 boxes are kept). Specks under 3 segments are dropped when detail is on.
 - **Draw or erase lines:** the chart viewer gets Draw / Erase / Move tools and Undo. Strokes are stored as fractions of the chart size, so they apply to all three counts and survive "Change size or colours". "Remove my lines" clears them.
@@ -90,7 +90,8 @@ Last updated: 2026-12-24
 - Not yet: different thread colours for different lines; half-square (mid-hole) stitches.
 
 ## Versions and workflow
-- Tags: `v1.0` (6db15f1), `v2.0` (79967e3), `v3.0` (793e9ed), `v3.1`. Each release gets an annotated tag.
+- The GitHub history was restarted on 2026-12-26 with a single commit, 823ec01, tagged `v5.0`. Earlier versions (v1.0 to v4.2) are described above, but their commits and tags aren't in this repository.
+- Each release gets an annotated tag.
 - Large pushes need `git -c http.postBuffer=524288000 push`.
 - Plan once there are other users: one branch per update, merged to `main` only after testing is approved. Pages serves only `main`, so branches are tested either:
   1. **From the Mac over Wi-Fi** (quick): serve the branch and open `http://<Mac's IP>:8000` on the iPhone. No https, so no offline mode or true Home Screen install, and saved charts are separate. Use a compressing server to match GitHub.
