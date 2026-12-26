@@ -1,0 +1,13 @@
+# Reference images (copyrighted / personal) - keep local only
+Example_CrossStitch_Chart.jpg
+Screenshot*.png
+
+# macOS
+.DS_Store
+
+# Python
+.venv/
+__pycache__/
+
+# Node
+node_modules/

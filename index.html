@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cross Stitch Maker</title>
+  <meta name="description" content="Turn a picture into a cross stitch chart for 12, 14 and 16-count Aida.">
+  <meta name="theme-color" content="#8b2e3c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Stitch Maker">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topline">
+      <h1>Cross Stitch Maker</h1>
+      <button class="btn btn-small" id="open-library" type="button">My Charts</button>
+    </div>
+    <ol class="steps" aria-label="Steps">
+      <li><button type="button" data-go="upload">Picture</button></li>
+      <li><button type="button" data-go="crop">Crop</button></li>
+      <li><button type="button" data-go="clean">Background</button></li>
+      <li><button type="button" data-go="size">Size</button></li>
+      <li><button type="button" data-go="results">Charts</button></li>
+    </ol>
+  </header>
+
+  <main>
+    <!-- 1. Upload -->
+    <section id="step-upload" class="step" hidden>
+      <div class="card hero">
+        <p class="lead">Turn a photo or drawing into a cross stitch chart for 12, 14 and 16-count Aida.</p>
+        <div class="pick">
+          <label class="btn btn-primary btn-big">
+            Take a photo
+            <input class="file-input" type="file" accept="image/*" capture="environment" hidden>
+          </label>
+          <label class="btn btn-big">
+            Choose a picture
+            <input class="file-input" type="file" accept="image/*" hidden>
+          </label>
+        </div>
+        <p class="muted small">“Choose a picture” opens your photo library or the Files app.</p>
+        <p class="muted small">Your picture stays on this phone. Nothing is uploaded.</p>
+        <p class="muted small tip">Tip: in Photos, press and hold the subject, then Share → Save Image. Pick that cut-out here and the background is left as plain fabric.</p>
+      </div>
+      <div class="card" id="recent" hidden>
+        <div class="row row-tight">
+          <h2>My Charts</h2>
+          <span class="spacer"></span>
+          <button class="btn btn-small" data-go="library" type="button">See all</button>
+        </div>
+        <ul class="chart-list" id="recent-list"></ul>
+      </div>
+    </section>
+
+    <!-- My Charts -->
+    <section id="step-library" class="step" hidden>
+      <div class="card">
+        <h2>My Charts</h2>
+        <p class="muted small">Charts are saved on this phone automatically when you make them. Deleting the app from your Home Screen deletes them too.</p>
+        <ul class="chart-list" id="library-list"></ul>
+        <p class="muted" id="library-empty" hidden>No saved charts yet. Make one and it will appear here.</p>
+        <p class="error" id="library-error" role="alert"></p>
+        <div class="row">
+          <button class="btn" id="library-back" type="button">Back</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" id="library-new" type="button">New chart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Crop -->
+    <section id="step-crop" class="step" hidden>
+      <div class="card">
+        <h2>Crop</h2>
+        <p class="muted small">Drag the box to move it, drag a corner to resize.</p>
+        <div class="crop-wrap"><canvas id="crop-canvas"></canvas></div>
+        <p class="small" id="crop-info"></p>
+        <button class="btn" id="crop-reset" type="button">Use whole picture</button>
+        <div class="row">
+          <button class="btn" data-go="upload" type="button">Back</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" data-go="clean" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Background -->
+    <section id="step-clean" class="step" hidden>
+      <div class="card">
+        <h2>Background</h2>
+        <p class="muted small" id="clean-help">Optional. Tap what you want to stitch, and the rest is left as plain fabric. Tap <strong>Next</strong> to skip.</p>
+        <div class="seg tools" role="radiogroup" aria-label="Tool">
+          <label><input type="radio" name="tool" value="keep" checked><span>Keep</span></label>
+          <label><input type="radio" name="tool" value="remove"><span>Remove</span></label>
+          <label><input type="radio" name="tool" value="erase"><span>Erase</span></label>
+          <label><input type="radio" name="tool" value="restore"><span>Restore</span></label>
+        </div>
+        <p class="small tool-hint" id="tool-hint"></p>
+        <div class="field brush-field" id="brush-field" hidden>
+          <label class="label" for="brush-size">Brush size</label>
+          <div class="brush-row">
+            <input id="brush-size" type="range" min="4" max="40" value="20">
+            <!-- Shows exactly how big the brush paints on the picture -->
+            <div class="brush-preview" aria-hidden="true"><span id="brush-dot"></span></div>
+          </div>
+        </div>
+        <div class="zoom-row">
+          <span class="small muted" id="zoom-label">Pinch to zoom in</span>
+          <span class="spacer"></span>
+          <button class="btn btn-small btn-icon-sm" id="clean-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button class="btn btn-small btn-icon-sm" id="clean-zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="btn btn-small" id="clean-zoom-fit" type="button">Fit</button>
+        </div>
+        <div class="crop-wrap"><canvas id="clean-canvas"></canvas></div>
+        <div class="row row-tight">
+          <button class="btn btn-small" id="clean-undo" type="button" disabled>Undo</button>
+          <button class="btn btn-small" id="clean-reset" type="button">Start again</button>
+          <button class="btn btn-small" id="clean-fit" type="button">Fit crop to subject</button>
+        </div>
+        <div class="row">
+          <button class="btn" data-go="crop" type="button">Back</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" data-go="size" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Size -->
+    <section id="step-size" class="step" hidden>
+      <form class="card" id="size-form" novalidate>
+        <h2>Finished size</h2>
+        <p class="muted small">Enter the width <em>or</em> the height. The other is worked out from your picture.</p>
+
+        <div class="field">
+          <span class="label">I know the</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="side" value="width" checked><span>Width</span></label>
+            <label><input type="radio" name="side" value="height"><span>Height</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="size-value">Size</label>
+          <div class="inline">
+            <input id="size-value" name="value" type="number" inputmode="decimal" min="0.5" step="0.1" placeholder="e.g. 20" required>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="unit" value="cm" checked><span>cm</span></label>
+              <label><input type="radio" name="unit" value="in"><span>in</span></label>
+            </div>
+          </div>
+          <p class="small" id="other-side" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <span class="label">Stitch in</span>
+          <div class="seg" role="radiogroup" aria-label="Stitch in">
+            <label><input type="radio" name="style" value="colour" checked><span>Colour</span></label>
+            <label><input type="radio" name="style" value="mono"><span>Black &amp; white</span></label>
+          </div>
+        </div>
+
+        <div id="mono-field" hidden>
+          <p class="muted small">Dark parts are stitched in black. Light parts are left as plain white fabric.</p>
+          <div class="field">
+            <label class="label" for="black">How much black</label>
+            <input id="black" name="black" type="range" min="5" max="95" value="60">
+            <div class="range-ends small muted"><span>Less</span><span>More</span></div>
+          </div>
+          <div class="preview-wrap" id="mono-wrap" hidden><canvas id="mono-preview"></canvas></div>
+          <p class="small muted" id="mono-hint" aria-live="polite"></p>
+        </div>
+
+        <div class="field" id="colours-field">
+          <label class="label" for="colours">Most colours to use: <strong id="colours-out">20</strong></label>
+          <input id="colours" name="colours" type="range" min="2" max="40" value="20">
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="tidy" checked>
+          <span>Tidy up stray single stitches</span>
+        </label>
+
+        <table class="counts" id="count-table" hidden>
+          <thead><tr><th>Aida</th><th>Stitches</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="error" id="size-error" role="alert"></p>
+
+        <div class="row">
+          <button class="btn" data-go="clean" type="button">Back</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" type="submit">Make charts</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 5. Results -->
+    <section id="step-results" class="step" hidden>
+      <div class="compare" id="compare" role="tablist" aria-label="Aida count"></div>
+
+      <div class="card" id="result-panel">
+        <div class="result-grid">
+          <div class="preview-col">
+            <div class="preview-wrap"><canvas id="preview"></canvas></div>
+            <!-- Directly under the preview, so the lines can be watched while sliding -->
+            <div class="backstitch" id="bs-panel">
+              <div class="bs-head">
+                <h3>Backstitch outlines</h3>
+                <label class="switch">
+                  <input type="checkbox" id="bs-on" role="switch" aria-label="Backstitch lines">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <p class="muted small" id="bs-about">Lines stitched over the top to outline shapes or pick out details, like an eye or whiskers.</p>
+              <div id="bs-controls" hidden>
+              <div class="field">
+                <label class="label" for="bs-level">How much outlining</label>
+                <input id="bs-level" type="range" min="0" max="100" value="30">
+                <div class="range-ends small muted"><span>Outline only</span><span>More detail</span></div>
+              </div>
+              <p class="small" id="bs-hint" aria-live="polite"></p>
+              <div class="field">
+                <label class="label" for="bs-thread">Backstitch thread</label>
+                <select id="bs-thread" class="select"></select>
+              </div>
+              <div class="row row-tight">
+                <button class="btn" id="bs-edit" type="button">Draw or erase lines</button>
+                <button class="btn btn-small" id="bs-clear" type="button" hidden>Remove my lines</button>
+              </div>
+              </div>
+            </div>
+          </div>
+          <dl class="details" id="details"></dl>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="view-chart" type="button">View chart</button>
+          <button class="btn" id="export-pdf" type="button">Export PDF</button>
+          <button class="btn btn-primary" id="save-pdf" type="button" hidden>Save PDF</button>
+          <button class="btn btn-primary" id="share-pdf" type="button" hidden>Share / save PDF</button>
+        </div>
+        <h3>Colour key</h3>
+        <div class="table-scroll">
+          <table class="key">
+            <thead><tr><th>Symbol</th><th>DMC</th><th>Colour</th><th class="num">Stitches</th><th class="num">Skeins</th></tr></thead>
+            <tbody id="key-body"></tbody>
+          </table>
+        </div>
+        <p class="muted small">Skeins are approximate (8 m skeins). Screen colours are only a guide to the real thread.</p>
+      </div>
+      <div class="row">
+        <button class="btn" data-go="size" type="button">Change size or colours</button>
+        <span class="spacer"></span>
+        <button class="btn" id="start-over" type="button">New picture</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full chart viewer -->
+  <div class="viewer" id="viewer" hidden>
+    <div class="viewer-bar">
+      <strong id="viewer-title"></strong>
+      <span class="spacer"></span>
+      <button class="btn btn-icon" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button class="btn btn-icon" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button class="btn" id="viewer-close" type="button">Done</button>
+    </div>
+    <div class="viewer-tools" id="viewer-tools" hidden>
+      <div class="seg" role="radiogroup" aria-label="Line tool">
+        <label><input type="radio" name="line-tool" value="draw" checked><span>Draw</span></label>
+        <label><input type="radio" name="line-tool" value="erase"><span>Erase</span></label>
+        <label><input type="radio" name="line-tool" value="move"><span>Move</span></label>
+      </div>
+      <button class="btn btn-small" id="line-undo" type="button">Undo</button>
+      <span class="small muted" id="line-hint"></span>
+    </div>
+    <div class="viewer-scroll"><canvas id="chart-canvas"></canvas></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="busy" id="busy" hidden><div class="spinner"></div><p id="busy-text">Working…</p></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
